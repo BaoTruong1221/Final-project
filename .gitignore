@@ -4,4 +4,3 @@ __pycache__/
 *.tmp
 .venv-media/
 /video/build/
-/README.md
