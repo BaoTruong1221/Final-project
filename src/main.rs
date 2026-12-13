@@ -21,6 +21,20 @@ use vec3::Vec3;
 
 fn run() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+
+    if !args.is_empty() && args[0] == "turntable" {
+        if args.len() > 2 {
+            return Err("usage: turntable [frame_count]".into());
+        }
+
+        let frames = match args.get(1) {
+            Some(value) => value.parse::<u32>().map_err(|_| "bad frame count")?,
+            None => 75,
+        };
+
+        return render_turntable(frames);
+    }
+
     if !args.is_empty() && args[0] == "legacy" {
         return legacy::run(args[1..].to_vec());
     }
@@ -188,6 +202,62 @@ fn validate(s: &Settings) -> Result<(), String> {
     }
     Ok(())
 }
+
+//make a motion turn ảounf the object
+fn render_turntable(frames: u32) -> Result<(), String> {
+    if frames == 0 {
+        return Err("frame count must be positive".into());
+    }
+
+    let opt = Settings {
+        width: 480,
+        height: 320,
+        spp: 16,
+        light_samples: 4,
+        lens_radius: 0.0,
+        ..Settings::default()
+    };
+
+    let (scene, light) = scene::studio_scene();
+    let target = Vec3::new(0.0, 0.75, -0.1);
+    let eye = Vec3::new(6.0, 4.6, 10.0);
+    let offset = eye - target;
+    let aspect = opt.width as f64 / opt.height as f64;
+
+    let out_dir = format!("video/turntable_{frames}");
+    std::fs::create_dir_all(&out_dir).map_err(|e| e.to_string())?;
+
+    for frame in 0..frames {
+        let angle = std::f64::consts::TAU * frame as f64 / frames as f64;
+        let c = angle.cos();
+        let s = angle.sin();
+
+        let from = target
+            + Vec3::new(
+                offset.x * c + offset.z * s,
+                offset.y,
+                -offset.x * s + offset.z * c,
+            );
+
+        let cam = Camera::new(from, target, Vec3::new(0.0, 1.0, 0.0), 32.0, aspect);
+
+        let start = Instant::now();
+        let film = render::render_sampled(&cam, &scene, &light, &opt)?;
+        let out = format!("{out_dir}/frame_{frame:04}.png");
+        film.save_png(&out).map_err(|e| e.to_string())?;
+
+        println!(
+            "{}/{}: {} ({:.2}s)",
+            frame + 1,
+            frames,
+            out,
+            start.elapsed().as_secs_f64()
+        );
+    }
+
+    Ok(())
+}
+//.............
 
 fn main() {
     if let Err(e) = run() {
