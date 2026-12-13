@@ -1,0 +1,7 @@
+{
+  "width": 1920, "height": 1280, "spp": 256,
+  "light_samples": 1, "area_light": false,
+  "lens_radius": 0, "focus_distance": 11.9, "ray_bias": 0.0001,
+  "threads": 8, "seed": 116, "triangles": 18, "spheres": 4,
+  "render_seconds": 25.472398, "png_save_seconds": 0.006496
+}

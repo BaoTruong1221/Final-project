@@ -1,0 +1,6 @@
+/target/
+.DS_Store
+__pycache__/
+*.tmp
+.venv-media/
+/video/build/

@@ -1,0 +1,16 @@
+Before / after
+
+before.png: point light, pinhole camera.
+soft_shadows.png: rectangle light, same camera. The edges of the shadows become softer.
+depth_of_field.png: same rectangle light, lens radius 0.6. The focus plane stays at 11.9.
+
+The camera, objects, materials and random seed stay the same. Each comparison uses 256 camera samples per pixel. See the JSON files for the exact settings.
+
+Bug / fix
+
+bug_no_bias.png: origin bias set to zero to reproduce shadow acne.
+bug_fixed.png: origin bias 0.0001. The shadow ray starts just off the surface, so it does not hit the surface it came from.
+
+Both bug images use 64 camera samples and 4 light samples. This is a controlled regression example, not a claim that a new bug was accidentally discovered.
+
+The images come directly from the Rust renderer. Lens blur is produced by camera rays, not an image blur filter. Labeled pair images are layouts of these original renders.
