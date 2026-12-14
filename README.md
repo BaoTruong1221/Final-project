@@ -179,7 +179,7 @@ With `--bias 0` the shadow ray starts exactly on the surface and can hit that sa
 | `images/` | Final renders, their JSON settings, labeled pairs, noise strip and notes |
 | `output/images/` | Copies of the final renders |
 | `output/video360/` | 360° turntable video |
-| `Poster/` | Poster PDF |
+| `poster/` | Poster PDF |
 | `assets/` | Models and textures used only by the earlier `legacy` scenes |
 
 ## Assets
@@ -188,8 +188,8 @@ The final scene is built in `studio_scene` in `src/scene.rs` and does not load a
 
 ## Poster and video
 
-- Poster PDF: [`Poster/CS116A_Final_Poster.pdf`](Poster/CS116A_Final_Poster.pdf)
-- Video (MP4, 1080p, about 5 minutes): VIDEO_LINK_HERE
+- Poster PDF: [`poster/CS116A_Final_Poster.pdf`](poster/CS116A_Final_Poster.pdf)
+- Video (MP4, 1080p, about 5 minutes): https://www.loom.com/share/682acc9bb7044e7eaa9e23c567297b7e
 - 360° turntable clip: [`output/video360/turntable.mp4`](output/video360/turntable.mp4)
 
 ## Academic references
