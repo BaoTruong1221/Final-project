@@ -1,16 +1,21 @@
 use crate::ray::Ray;
 use crate::triangle::{Hit, Triangle};
 use crate::vec3::Vec3;
-
+// A PolyMesh stores lists of vertices, vertex normals and triangles.
 #[derive(Debug)]
+
+//structure all pun a list of normal triangle
+///A PolyMesh stores lists of vertices, vertex normals and triangles.
 pub struct PolyMesh {
     pub vertices: Vec<Vec3>,
     pub normals: Vec<Vec3>,
     pub triangles: Vec<Triangle>,
 }
 
+// Triangles only hold indices, so vertices shared by several triangles are stored once
 impl PolyMesh {
     pub fn new(vertices: Vec<Vec3>, normals: Vec<Vec3>, triangles: Vec<Triangle>) -> Self {
+        //check that all triangle indices are valid
         Self {
             vertices,
             normals,
@@ -47,11 +52,11 @@ impl PolyMesh {
         } else {
             geom
         };
-        // Align the shading normal with the face.
+        // Align the shading normal with the face
         if normal.dot(geom) < 0.0 {
             normal = -normal;
         }
-        // Flip both normals on the back face.
+        // Flip both normals on the back face
         if geom.dot(ray.dir) > 0.0 {
             geom = -geom;
             normal = -normal;
@@ -61,7 +66,8 @@ impl PolyMesh {
         Some(hit)
     }
 
-    // Fit to the given height and bottom center.
+    // Fit to the given height and bottom center
+    // Mesh intersection: loops over every triangle and keeps the closest hit.
     pub fn fit(&mut self, height: f64, bottom_center: Vec3) {
         if self.vertices.is_empty() {
             return;
