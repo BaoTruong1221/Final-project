@@ -1,5 +1,10 @@
 use image::{ImageFormat, ImageResult, Rgb, RgbImage};
 
+
+// Film is the output image, stored as an RGB image from the image crate.
+// new creates a black image of the given size, set_pixel writes one pixel.
+// The renderer fills the Film after all pixels are done.
+
 pub struct Film {
     pixels: RgbImage,
 }
@@ -23,6 +28,8 @@ impl Film {
     }
 }
 
+
+//get_pixel (only for tests) reads a pixel, save_png writes the image as a PNG file.
 #[cfg(test)]
 mod tests {
     use super::*;

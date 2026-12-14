@@ -7,7 +7,8 @@ use crate::triangle::Hit;
 use crate::vec3::Vec3;
 use rand::Rng;
 use rayon::prelude::*;
-
+//Setting all render option 
+//Default value shippinh 
 #[derive(Clone, Copy)]
 pub struct Settings {
     pub width: u32,
@@ -39,6 +40,10 @@ impl Default for Settings {
     }
 }
 
+
+// convert between sRGB and linear color
+// Convert between sRGB (how image files store color) and linear light.
+
 fn to_linear(color: [u8; 3]) -> Vec3 {
     let convert = |c: u8| {
         let c = c as f64 / 255.0;
@@ -49,25 +54,35 @@ fn to_linear(color: [u8; 3]) -> Vec3 {
         }
     };
     Vec3::new(convert(color[0]), convert(color[1]), convert(color[2]))
+
 }
+// Lighting math (adding/scaling light) is only physically correct in linear space,
+// so colors are linearized before shading and results are re-encoded with gamma
 
 fn to_pixel(color: Vec3) -> [u8; 3] {
     let convert = |c: f64| {
         let c = c.clamp(0.0, 1.0);
         let c = if c <= 0.0031308 {
             c * 12.92
+            //Apply Rcb formula 
         } else {
             1.055 * c.powf(1.0 / 2.4) - 0.055
         };
         (c * 255.0 + 0.5) as u8
     };
+    //Apply to all funtion 
     [convert(color.x), convert(color.y), convert(color.z)]
 }
+
+
+// touch and basic color
 
 fn trace(ray: &Ray, scene: &Scene, flat: bool) -> Vec3 {
     let Some((hit, shape, material)) = scene.hit(ray, 1e-5, f64::MAX) else {
         return to_linear(scene.background_at(ray));
     };
+
+    //if color matchh have texture at u an dv otherwise get h4e materoal color
     let color = match (shape, &material.texture) {
         (Shape::Sphere(sphere), Some(texture)) => {
             let (u, v) = sphere.uv_at(hit.point);
@@ -100,6 +115,7 @@ fn trace(ray: &Ray, scene: &Scene, flat: bool) -> Vec3 {
             }
         }
         let halfway = direction + view;
+        //Use blin phon to calculate if H =0 so is - 
         let specular = if halfway.length() > 1e-12 {
             material.specular
                 * hit
@@ -112,13 +128,14 @@ fn trace(ray: &Ray, scene: &Scene, flat: bool) -> Vec3 {
         };
         let amount = light.intensity;
         color = color
+        // use formula to calculate the light from each light source
             + Vec3::new(
                 (base.x * diffuse + specular) * light.color.x * amount,
                 (base.y * diffuse + specular) * light.color.y * amount,
                 (base.z * diffuse + specular) * light.color.z * amount,
             );
     }
-    color
+    color // give back the color after all light calculation
 }
 
 pub fn render(
@@ -171,8 +188,9 @@ pub fn offset_ray_origin(hit: &Hit, outgoing: Vec3, bias: f64) -> Vec3 {
     hit.point + hit.geometric_normal * (bias * sign)
 }
 
+// direct_light computes the light one point light adds to a hit.
 fn direct_light(
-    hit: &Hit,
+    hit: &Hit, //điểm chạm
     material: &Material,
     base: Vec3,
     view: Vec3,
@@ -180,9 +198,11 @@ fn direct_light(
     scene: &Scene,
     bias: f64,
 ) -> Vec3 {
-    let offset = light.position - hit.point;
+    let offset = light.position - hit.point; // from hit point to light position
     let direction = offset.unit();
     let diffuse = hit.normal.dot(direction).max(0.0);
+
+    // If the light is behind the surface or the surface is facing away from the light, return black. 
     if diffuse == 0.0 || hit.geometric_normal.dot(direction) <= 0.0 {
         return Vec3::new(0.0, 0.0, 0.0);
     }
@@ -196,8 +216,9 @@ fn direct_light(
     {
         return Vec3::new(0.0, 0.0, 0.0);
     }
+    // Compute the halfway vector between the light direction and the view direction for specular reflection calculations.
     let halfway = (direction + view).unit();
-    let specular = material.specular * hit.normal.dot(halfway).max(0.0).powf(material.shininess);
+    let specular = material.specular * hit.normal.dot(halfway).max(0.0).powf(material.shininess); // Blin_Phone ks max shines
     let amount = light.intensity;
     Vec3::new(
         (base.x * diffuse + specular) * light.color.x * amount,
@@ -206,6 +227,8 @@ fn direct_light(
     )
 }
 
+
+// trace returns the color seen along one camera ray in the final renderer
 fn trace_sampled(
     ray: &Ray,
     scene: &Scene,
@@ -274,6 +297,9 @@ pub fn render_sampled(
                     let mut rng = PixelSampler::new(opt.seed, y as u64 * width as u64 + x as u64);
                     let mut color = Vec3::new(0.0, 0.0, 0.0);
                     let mut lens_sample = rng.lens.gen_range(0..samples);
+
+                    // I loop over jittered light samples, to sample the whole light. For each sample, direct_light at line 174 computes the diffuse light and specular light from that sample. The result is averaged over all samples to get the final color for that pixel.
+                    // The lens_sample variable is used to sample the lens for depth of field effects. It is incremented for each pixel, and wraps around when it reaches the number of samples. The jittered_sample function is used to generate random offsets for both the pixel and the lens, to create a more realistic sampling pattern.
                     for sample in 0..samples {
                         let (dx, dy) = if samples == 1 {
                             (0.5, 0.5)
@@ -290,6 +316,8 @@ pub fn render_sampled(
                         let t = 1.0 - (y as f64 + dy) / height as f64;
                         let ray =
                             cam.thin_lens_ray(s, t, disk, opt.lens_radius, opt.focus_distance);
+                            //average sample so a point that sees only part of the light gets a soft shadow. 
+                            //n the left, a point light gives hard edges. On the right is my area light, with soft shadows.
                         color = color + trace_sampled(&ray, scene, light, opt, &mut rng);
                     }
                     *pixel = to_pixel(color / samples as f64);
